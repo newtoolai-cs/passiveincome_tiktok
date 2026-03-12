@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>TikTok Treasure</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  :root {
+    --purple-dark: #1a0a2e;
+    --gold: #ffd700;
+    --gold-bright: #ffec4f;
+    --red-btn: #e63535;
+    --green: #22c55e;
+  }
+
+  html, body {
+    height: 100%;
+    background: #0d0520;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Nunito Sans', sans-serif;
+    overflow: hidden;
+  }
+
+  .phone {
+    width: 390px;
+    height: 844px;
+    background: var(--purple-dark);
+    border-radius: 50px;
+    position: relative;
+    overflow: hidden;
+    box-shadow:
+      0 0 0 2px #333,
+      0 0 0 3px #555,
+      0 30px 80px rgba(0,0,0,0.8),
+      inset 0 0 0 1px rgba(255,255,255,0.05);
+  }
+
+  .notch {
+    position: absolute;
+    top: 0; left: 50%; transform: translateX(-50%);
+    width: 130px; height: 34px;
+    background: #0d0520;
+    border-radius: 0 0 20px 20px;
+    z-index: 100;
+  }
+
+  .status-bar {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 50px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    padding: 0 28px 8px;
+    z-index: 99;
+    font-size: 13px;
+    font-weight: 700;
+    color: white;
+  }
+  .status-bar .time { font-family: 'Nunito', sans-serif; }
+  .status-icons { display: flex; gap: 5px; align-items: center; }
+
+  .screen {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+  }
+  .screen.active { opacity: 1; pointer-events: all; }
+
+  /* ── GAME SCREEN ── */
+  #game-screen {
+    background: radial-gradient(ellipse at 50% 30%, #3b1f7a 0%, #1a0a2e 60%, #0d0520 100%);
+  }
+
+  .stars { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+  .star {
+    position: absolute;
+    background: white;
+    border-radius: 50%;
+    animation: twinkle var(--d, 3s) ease-in-out infinite;
+    opacity: 0;
+  }
+  @keyframes twinkle {
+    0%, 100% { opacity: 0; }
+    50% { opacity: var(--o, 0.6); }
+  }
+
+  .top-bar {
+    position: relative; z-index: 10;
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 60px 24px 16px;
+  }
+
+  .coin-counter {
+    background: #1a0a2e;
+    border: 2.5px solid var(--gold);
+    border-radius: 999px;
+    display: flex; align-items: center; gap: 8px;
+    padding: 8px 20px 8px 10px;
+    box-shadow: 0 0 14px rgba(255,215,0,0.35), inset 0 0 10px rgba(255,215,0,0.08);
+  }
+  .coin-icon {
+    width: 28px; height: 28px;
+    background: radial-gradient(circle at 38% 38%, #ffe66d, #f0a500);
+    border-radius: 50%;
+    border: 2px solid #c07800;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+    flex-shrink: 0;
+  }
+  .coin-count-val {
+    font-family: 'Nunito', sans-serif;
+    font-size: 22px; font-weight: 900;
+    color: var(--gold);
+    min-width: 48px;
+  }
+
+  .claim-btn {
+    background: var(--red-btn);
+    color: white;
+    font-family: 'Nunito', sans-serif;
+    font-weight: 800; font-size: 15px;
+    border: none; border-radius: 999px;
+    padding: 11px 22px; cursor: pointer;
+    box-shadow: 0 4px 15px rgba(230,53,53,0.5);
+    transition: transform 0.1s;
+    animation: pulse-red 2.5s ease-in-out infinite;
+  }
+  .claim-btn:hover { transform: scale(1.04); }
+  .claim-btn:active { transform: scale(0.97); }
+  @keyframes pulse-red {
+    0%, 100% { box-shadow: 0 4px 15px rgba(230,53,53,0.5); }
+    50% { box-shadow: 0 4px 25px rgba(230,53,53,0.85); }
+  }
+
+  .game-area {
+    flex: 1; position: relative; width: 100%;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+  }
+
+  .instruction {
+    font-size: 16px; font-weight: 600;
+    color: rgba(255,255,255,0.75);
+    margin-bottom: 28px; position: relative; z-index: 2;
+  }
+
+  .floating-coins { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
+  .fcoin {
+    position: absolute;
+    width: 16px; height: 16px;
+    background: radial-gradient(circle at 38% 38%, #ffe66d, #f0a500);
+    border-radius: 50%; border: 2px solid #c07800;
+    box-shadow: 0 0 6px rgba(255,215,0,0.6);
+    animation: float-coin var(--fd, 4s) ease-in-out infinite;
+    animation-delay: var(--fdelay, 0s);
+  }
+  @keyframes float-coin {
+    0%, 100% { transform: translateY(0) scale(1); opacity: 0.7; }
+    50% { transform: translateY(-12px) scale(1.08); opacity: 1; }
+  }
+
+  .treasure-wrap {
+    position: relative; z-index: 5;
+    cursor: pointer; user-select: none;
+  }
+  .treasure-wrap:active .treasure-box { transform: scale(0.93); }
+
+  .treasure-glow {
+    position: absolute; inset: -30px;
+    background: radial-gradient(circle, rgba(255,165,0,0.5) 0%, transparent 70%);
+    border-radius: 50%;
+    animation: glow-pulse 1.8s ease-in-out infinite;
+    pointer-events: none;
+  }
+  @keyframes glow-pulse {
+    0%, 100% { opacity: 0.6; transform: scale(0.9); }
+    50% { opacity: 1; transform: scale(1.1); }
+  }
+
+  .treasure-box { width: 140px; height: 120px; position: relative; transition: transform 0.1s; perspective: 400px; }
+
+  .chest-body {
+    position: absolute; bottom: 0; left: 50%; transform: translateX(-50%);
+    width: 110px; height: 65px;
+    background: linear-gradient(180deg, #e67e22 0%, #d35400 100%);
+    border-radius: 6px 6px 10px 10px;
+    border: 3px solid #a04000;
+    box-shadow: inset 0 -4px 8px rgba(0,0,0,0.3), 0 4px 12px rgba(0,0,0,0.4);
+    overflow: hidden;
+  }
+  .chest-body::before {
+    content: '';
+    position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%);
+    width: 30px; height: 18px;
+    background: linear-gradient(180deg, #ffd700 0%, #c8900a 100%);
+    border-radius: 4px; border: 2px solid #a06800;
+  }
+  .chest-stripes {
+    position: absolute; inset: 0;
+    background: repeating-linear-gradient(90deg, transparent, transparent 22px, rgba(0,0,0,0.18) 22px, rgba(0,0,0,0.18) 26px);
+  }
+
+  .chest-lid {
+    position: absolute; top: 0;
+    left: 50%; transform: translateX(-50%);
+    width: 116px; height: 48px;
+    background: linear-gradient(180deg, #f39c12 0%, #e67e22 100%);
+    border-radius: 10px 10px 2px 2px;
+    border: 3px solid #a04000;
+    transform-origin: bottom center;
+    transform: translateX(-50%) rotateX(0deg);
+    transition: transform 0.25s ease;
+  }
+  .treasure-wrap.open .chest-lid { transform: translateX(-50%) rotateX(-55deg); }
+  .chest-lid::after {
+    content: '';
+    position: absolute; bottom: 2px; left: 50%; transform: translateX(-50%);
+    width: 34px; height: 12px;
+    background: linear-gradient(180deg, #ffd700, #c8900a);
+    border-radius: 4px; border: 2px solid #a06800;
+  }
+
+  .chest-character {
+    position: absolute; top: -10px; right: -5px;
+    font-size: 38px;
+    animation: character-bounce 1.5s ease-in-out infinite;
+    filter: drop-shadow(0 3px 6px rgba(0,0,0,0.5));
+    pointer-events: none;
+  }
+  @keyframes character-bounce {
+    0%, 100% { transform: translateY(0) rotate(-5deg); }
+    50% { transform: translateY(-6px) rotate(5deg); }
+  }
+
+  .burst-coin {
+    position: absolute;
+    width: 14px; height: 14px;
+    background: radial-gradient(circle at 38% 38%, #ffe66d, #f0a500);
+    border-radius: 50%; border: 2px solid #c07800;
+    box-shadow: 0 0 8px rgba(255,215,0,0.8);
+    pointer-events: none;
+    animation: burst var(--bd, 0.9s) ease-out forwards;
+  }
+  @keyframes burst {
+    0% { transform: translate(0,0) scale(1); opacity: 1; }
+    100% { transform: translate(var(--bx,0px), var(--by,-80px)) scale(0.4); opacity: 0; }
+  }
+
+  .coin-pop {
+    position: absolute;
+    font-family: 'Nunito', sans-serif;
+    font-size: 20px; font-weight: 900;
+    color: var(--gold-bright);
+    text-shadow: 0 0 12px rgba(255,215,0,0.8);
+    pointer-events: none;
+    animation: pop-up 0.9s ease-out forwards;
+    z-index: 20;
+  }
+  @keyframes pop-up {
+    0% { transform: translate(-50%, 0) scale(0.5); opacity: 1; }
+    100% { transform: translate(-50%, -60px) scale(1.1); opacity: 0; }
+  }
+
+  .watermark {
+    position: absolute; bottom: 100px;
+    font-size: 11px; font-weight: 700;
+    letter-spacing: 3px; color: rgba(255,255,255,0.18);
+    text-transform: uppercase; z-index: 2; pointer-events: none;
+  }
+
+  .multiplier {
+    position: absolute; left: 20px; bottom: 120px;
+    background: linear-gradient(135deg, #ff6b6b, #ee00aa);
+    border-radius: 999px; padding: 8px 14px;
+    font-family: 'Nunito', sans-serif;
+    font-size: 18px; font-weight: 900; color: white;
+    box-shadow: 0 4px 15px rgba(238,0,170,0.5);
+    animation: wobble 2s ease-in-out infinite; z-index: 10;
+  }
+  @keyframes wobble {
+    0%, 100% { transform: rotate(-3deg) scale(1); }
+    50% { transform: rotate(3deg) scale(1.05); }
+  }
+
+  .browser-bar {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    height: 90px;
+    background: rgba(20, 8, 40, 0.96);
+    border-top: 1px solid rgba(255,255,255,0.08);
+    display: flex; align-items: center; justify-content: center;
+    gap: 12px; padding: 0 20px 20px; z-index: 50;
+  }
+  .browser-btn {
+    width: 36px; height: 36px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; flex-shrink: 0;
+  }
+  .browser-btn svg { width: 16px; height: 16px; }
+  .url-bar {
+    flex: 1; background: rgba(255,255,255,0.1);
+    border-radius: 999px; padding: 9px 16px;
+    font-size: 12px; color: rgba(255,255,255,0.7);
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  /* ── MODALS ── */
+  .modal-overlay {
+    position: absolute; inset: 0;
+    background: rgba(10, 4, 25, 0.75);
+    backdrop-filter: blur(4px);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 200;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.3s ease;
+  }
+  .modal-overlay.active { opacity: 1; pointer-events: all; }
+
+  .modal-card {
+    width: 310px;
+    background: linear-gradient(160deg, #5a2ea0 0%, #3d1f80 100%);
+    border-radius: 24px; padding: 32px 28px 28px;
+    position: relative;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.1);
+    transform: scale(0.85) translateY(20px);
+    transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  .modal-overlay.active .modal-card { transform: scale(1) translateY(0); }
+
+  .modal-close {
+    position: absolute; top: 14px; right: 16px;
+    width: 28px; height: 28px;
+    background: rgba(255,255,255,0.12);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; font-size: 16px; color: rgba(255,255,255,0.8);
+    line-height: 1; transition: background 0.2s;
+  }
+  .modal-close:hover { background: rgba(255,255,255,0.22); }
+
+  .modal-header { text-align: center; margin-bottom: 6px; }
+  .modal-header .modal-icon { font-size: 28px; margin-bottom: 6px; }
+  .modal-header h2 {
+    font-family: 'Nunito', sans-serif;
+    font-size: 22px; font-weight: 900; color: white;
+  }
+
+  .modal-coins {
+    font-family: 'Nunito', sans-serif;
+    font-size: 38px; font-weight: 900;
+    color: var(--gold); text-align: center;
+    text-shadow: 0 0 20px rgba(255,215,0,0.6);
+    margin: 4px 0 10px;
+    animation: coin-shimmer 2s ease-in-out infinite;
+  }
+  @keyframes coin-shimmer {
+    0%, 100% { text-shadow: 0 0 20px rgba(255,215,0,0.6); }
+    50% { text-shadow: 0 0 35px rgba(255,215,0,1), 0 0 60px rgba(255,200,0,0.4); }
+  }
+
+  .modal-sub {
+    text-align: center; color: rgba(255,255,255,0.65);
+    font-size: 13.5px; line-height: 1.5; margin-bottom: 18px;
+  }
+
+  .username-input {
+    width: 100%;
+    background: rgba(255,255,255,0.08);
+    border: 2px solid rgba(255,255,255,0.2);
+    border-radius: 12px; padding: 13px 16px;
+    font-family: 'Nunito Sans', sans-serif; font-size: 15px;
+    color: white; outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    margin-bottom: 14px;
+  }
+  .username-input::placeholder { color: rgba(255,255,255,0.35); }
+  .username-input:focus { border-color: rgba(255,215,0,0.6); box-shadow: 0 0 0 3px rgba(255,215,0,0.12); }
+
+  .claim-now-btn {
+    width: 100%;
+    background: linear-gradient(135deg, #e63535 0%, #c0142a 100%);
+    color: white; font-family: 'Nunito', sans-serif;
+    font-weight: 900; font-size: 17px;
+    border: none; border-radius: 14px; padding: 15px;
+    cursor: pointer; text-transform: uppercase;
+    box-shadow: 0 6px 20px rgba(230,53,53,0.55);
+    transition: transform 0.15s;
+  }
+  .claim-now-btn:hover { transform: translateY(-2px); }
+  .claim-now-btn:active { transform: scale(0.97); }
+
+  /* ── SUCCESS ── */
+  #success-modal .modal-card { text-align: center; }
+
+  .success-check {
+    width: 72px; height: 72px;
+    background: var(--green); border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 18px;
+    box-shadow: 0 0 30px rgba(34,197,94,0.6);
+    animation: check-pop 0.5s cubic-bezier(0.34,1.56,0.64,1) 0.1s both;
+  }
+  @keyframes check-pop {
+    from { transform: scale(0); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+  .success-check svg { width: 38px; height: 38px; stroke: white; fill: none; stroke-width: 3; }
+
+  .success-title { font-family: 'Nunito', sans-serif; font-size: 24px; font-weight: 900; color: white; margin-bottom: 6px; }
+  .success-username {
+    font-family: 'Nunito', sans-serif; font-size: 18px; font-weight: 900;
+    color: var(--gold); margin-bottom: 12px;
+    text-shadow: 0 0 15px rgba(255,215,0,0.5);
+  }
+  .success-msg { font-size: 14px; color: rgba(255,255,255,0.65); line-height: 1.6; margin-bottom: 24px; }
+
+  .awesome-btn {
+    width: 100%;
+    background: linear-gradient(135deg, #e63535 0%, #c0142a 100%);
+    color: white; font-family: 'Nunito', sans-serif;
+    font-weight: 900; font-size: 17px; letter-spacing: 1px;
+    border: none; border-radius: 14px; padding: 15px;
+    cursor: pointer; text-transform: uppercase;
+    box-shadow: 0 6px 20px rgba(230,53,53,0.55);
+    transition: transform 0.15s;
+  }
+  .awesome-btn:hover { transform: translateY(-2px); }
+  .awesome-btn:active { transform: scale(0.97); }
+
+  .confetti-piece {
+    position: absolute; width: 8px; height: 8px; border-radius: 2px;
+    animation: confetti-fall var(--cd, 2s) ease-in forwards;
+    animation-delay: var(--cdelay, 0s);
+    pointer-events: none; z-index: 199;
+  }
+  @keyframes confetti-fall {
+    0% { transform: translate(0,0) rotate(0deg); opacity: 1; }
+    100% { transform: translate(var(--cx,0px), 200px) rotate(720deg); opacity: 0; }
+  }
+
+  @media (max-width: 430px) {
+    .phone { width: 100vw; height: 100dvh; border-radius: 0; }
+  }
+</style>
+</head>
+<body>
+
+<div class="phone">
+  <div class="notch"></div>
+
+  <div class="status-bar">
+    <span class="time">22:19</span>
+    <div class="status-icons">
+      <svg width="16" height="16" viewBox="0 0 28 14" fill="white"><rect x="0" y="1" width="24" height="12" rx="3" stroke="white" stroke-width="1.5" fill="none"/><rect x="24.5" y="4" width="3" height="6" rx="1.5" fill="white" opacity="0.6"/><rect x="2" y="3" width="18" height="8" rx="2"/></svg>
+    </div>
+  </div>
+
+  <!-- GAME SCREEN -->
+  <div class="screen active" id="game-screen">
+    <div class="stars" id="stars"></div>
+
+    <div class="top-bar">
+      <div class="coin-counter">
+        <div class="coin-icon">🪙</div>
+        <span class="coin-count-val" id="coin-count">0</span>
+      </div>
+      <button class="claim-btn" id="open-claim-btn">Claim Reward</button>
+    </div>
+
+    <div class="game-area" id="game-area">
+      <p class="instruction">Tap the box to collect coins!</p>
+      <div class="floating-coins" id="floating-coins"></div>
+
+      <div class="treasure-wrap" id="treasure-wrap">
+        <div class="treasure-glow"></div>
+        <div class="treasure-box">
+          <div class="chest-lid"></div>
+          <div class="chest-body"><div class="chest-stripes"></div></div>
+          <div class="chest-character">🤠</div>
+        </div>
+      </div>
+
+      <div class="watermark">TikTok Treasure</div>
+    </div>
+
+    <div class="multiplier">x2 🔥</div>
+
+    <div class="browser-bar">
+      <div class="browser-btn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+      </div>
+      <div class="url-bar">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.5)" stroke-width="2"><rect x="3" y="3" width="18" height="14" rx="2"/><path d="M7 21h10M12 17v4"/></svg>
+        t.experemental.com
+      </div>
+      <div class="browser-btn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg>
+      </div>
+      <div class="browser-btn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="white"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- CLAIM MODAL -->
+  <div class="modal-overlay" id="claim-modal">
+    <div class="modal-card">
+      <div class="modal-close" id="close-claim">✕</div>
+      <div class="modal-header">
+        <div class="modal-icon">🎁</div>
+        <h2>Take Your Reward</h2>
+      </div>
+      <div class="modal-coins" id="modal-coin-display">0 Coins</div>
+      <p class="modal-sub">Enter your TikTok username to receive your coins</p>
+      <input class="username-input" id="username-input" type="text" placeholder="@your_tiktok_username">
+      <button class="claim-now-btn" id="submit-claim">Claim Now</button>
+    </div>
+  </div>
+
+  <!-- SUCCESS MODAL -->
+  <div class="modal-overlay" id="success-modal">
+    <div class="modal-card">
+      <div class="modal-close" id="close-success">✕</div>
+      <div class="success-check">
+        <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+      </div>
+      <div class="success-title">🎉 Congratulations!</div>
+      <div class="success-username" id="success-username">@username</div>
+      <p class="success-msg">Your TikTok Coins reward has been submitted! You will receive your coins within 24 hours.</p>
+      <button class="awesome-btn" id="awesome-btn">Awesome!</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  let coins = 0;
+  let isOpen = false;
+
+  // Stars
+  const starsEl = document.getElementById('stars');
+  for (let i = 0; i < 55; i++) {
+    const s = document.createElement('div');
+    s.className = 'star';
+    const size = Math.random() * 2.5 + 1;
+    s.style.cssText = `width:${size}px;height:${size}px;left:${Math.random()*100}%;top:${Math.random()*100}%;--d:${(Math.random()*3+2).toFixed(1)}s;--o:${(Math.random()*0.5+0.3).toFixed(2)};animation-delay:${(Math.random()*5).toFixed(1)}s;`;
+    starsEl.appendChild(s);
+  }
+
+  // Floating coins
+  const fcEl = document.getElementById('floating-coins');
+  [[60,80],[280,120],[40,200],[300,180],[160,60],[220,250],[80,300],[320,270],[140,340],[190,140]].forEach(([x,y]) => {
+    const c = document.createElement('div');
+    c.className = 'fcoin';
+    c.style.cssText = `left:${x}px;top:${y}px;--fd:${(Math.random()*2+3).toFixed(1)}s;--fdelay:${(Math.random()*3).toFixed(1)}s;`;
+    fcEl.appendChild(c);
+  });
+
+  const coinCountEl = document.getElementById('coin-count');
+  const modalCoinEl = document.getElementById('modal-coin-display');
+
+  function updateCoins(val) {
+    coins = val;
+    coinCountEl.textContent = coins;
+  }
+
+  const treasureWrap = document.getElementById('treasure-wrap');
+  const gameArea = document.getElementById('game-area');
+
+  treasureWrap.addEventListener('click', () => {
+    isOpen = !isOpen;
+    treasureWrap.classList.toggle('open', isOpen);
+
+    const earned = Math.floor(Math.random() * 35 + 15) * 2;
+    updateCoins(coins + earned);
+
+    const rect = treasureWrap.getBoundingClientRect();
+    const gr = gameArea.getBoundingClientRect();
+    const cx = rect.left + rect.width/2 - gr.left;
+    const cy = rect.top + rect.height/2 - gr.top;
+
+    for (let i = 0; i < 12; i++) {
+      const bc = document.createElement('div');
+      bc.className = 'burst-coin';
+      const angle = Math.random() * Math.PI * 2;
+      const dist = Math.random() * 90 + 30;
+      bc.style.cssText = `left:${cx}px;top:${cy}px;--bx:${Math.cos(angle)*dist}px;--by:${Math.sin(angle)*dist-60}px;--bd:${(Math.random()*0.4+0.7).toFixed(2)}s;animation-delay:${(Math.random()*0.15).toFixed(2)}s;`;
+      gameArea.appendChild(bc);
+      setTimeout(() => bc.remove(), 1200);
+    }
+
+    const pop = document.createElement('div');
+    pop.className = 'coin-pop';
+    pop.textContent = `+${earned}`;
+    pop.style.cssText = `left:${cx}px;top:${cy-20}px;`;
+    gameArea.appendChild(pop);
+    setTimeout(() => pop.remove(), 900);
+
+    if (isOpen) setTimeout(() => { isOpen = false; treasureWrap.classList.remove('open'); }, 500);
+  });
+
+  // Claim modal
+  const claimModal = document.getElementById('claim-modal');
+  document.getElementById('open-claim-btn').addEventListener('click', () => {
+    modalCoinEl.textContent = `${coins} Coins`;
+    claimModal.classList.add('active');
+  });
+  document.getElementById('close-claim').addEventListener('click', () => claimModal.classList.remove('active'));
+
+  // Submit
+  const successModal = document.getElementById('success-modal');
+  const usernameInput = document.getElementById('username-input');
+  document.getElementById('submit-claim').addEventListener('click', () => {
+    let u = usernameInput.value.trim();
+    if (!u) { usernameInput.focus(); usernameInput.style.borderColor = '#e63535'; return; }
+    usernameInput.style.borderColor = '';
+    if (!u.startsWith('@')) u = '@' + u;
+    document.getElementById('success-username').textContent = u;
+    claimModal.classList.remove('active');
+    setTimeout(() => { successModal.classList.add('active'); spawnConfetti(); }, 200);
+  });
+
+  document.getElementById('close-success').addEventListener('click', () => successModal.classList.remove('active'));
+  document.getElementById('awesome-btn').addEventListener('click', () => {
+    successModal.classList.remove('active');
+    updateCoins(0);
+    usernameInput.value = '';
+  });
+
+  function spawnConfetti() {
+    const colors = ['#ffd700','#ff6b6b','#a855f7','#22c55e','#38bdf8','#f97316','#ec4899'];
+    for (let i = 0; i < 30; i++) {
+      const c = document.createElement('div');
+      c.className = 'confetti-piece';
+      c.style.cssText = `left:${Math.random()*100}%;top:${Math.random()*30+10}%;background:${colors[Math.floor(Math.random()*colors.length)]};--cx:${(Math.random()-0.5)*150}px;--cd:${(Math.random()*1+1.2).toFixed(1)}s;--cdelay:${(Math.random()*0.5).toFixed(2)}s;transform:rotate(${Math.random()*360}deg);`;
+      document.querySelector('.phone').appendChild(c);
+      setTimeout(() => c.remove(), 2500);
+    }
+  }
+
+  // Auto-earn
+  setInterval(() => { if (coins < 9999) updateCoins(coins + 1); }, 800);
+</script>
+</body>
+</html>
